@@ -1,27 +1,25 @@
-const http = require("http");
+const express = require('express');
+const { graphqlHTTP } = require('express-graphql');
+const { buildSchema } = require('graphql');
 
-let items = ["Apple", "Banana"];
+const schema = buildSchema(`
+  type Student { id: ID!, name: String!, age: Int! }
+  type Query { students: [Student], student(id: ID!): Student }
+  type Mutation { addStudent(name: String!, age: Int!): Student }
+`);
 
-const server = http.createServer((req, res) => {
-    res.setHeader("Content-Type", "application/json");
+const students = [{ id: '1', name: 'Aman', age: 21 }, { id: '2', name: 'Riya', age: 20 }];
 
-    if (req.method === "GET") {
-        res.end(JSON.stringify(items));
-    }
+const root = {
+  students: () => students,
+  student: ({ id }) => students.find((s) => s.id === id),
+  addStudent: ({ name, age }) => {
+    const s = { id: String(students.length + 1), name, age };
+    students.push(s);
+    return s;
+  },
+};
 
-    else if (req.method === "POST") {
-        let body = "";
-
-        req.on("data", chunk => body += chunk);
-
-        req.on("end", () => {
-            
-            items.push(newItem);
-            res.end("Item added: " + body);
-        });
-    }
-});
-
-server.listen(4000, () => {
-    console.log("Server running on port 4000");
-});
+const app = express();
+app.use('/graphql', graphqlHTTP({ schema, rootValue: root, graphiql: true }));
+app.listen(4000, () => console.log('GraphQL at http://localhost:4000/graphql'));

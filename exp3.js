@@ -1,14 +1,8 @@
-console.log('1: Start(sync)');
-setTimeout(() => {
-    console.log('2: Inside setTimeout(microtask - timer phase)');
-}, 0);
-setImmediate(() => {
-    console.log('3: Inside setImmediate(microtask - check phase)');
+const http = require('http');
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain', 'X-Powered-By': 'Node.js' });
+  res.end('Hello World');
 });
-process.nextTick(() => {
-    console.log('4: Inside process.nextTick(microtask - runs BEFORE setTimeout)');
-});
-Promise.resolve().then(() => {
-    console.log('5: Inside Promise(microtask - runs BEFORE setTimeout)');
-});
-console.log('6: End(sync)');
+
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
