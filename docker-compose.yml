@@ -1,0 +1,60 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: sdms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sdms_user
+      POSTGRES_PASSWORD: sdms_password
+      POSTGRES_DB: sdms_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - sdms_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sdms_user -d sdms_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: sdms-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      CLIENT_URL: http://localhost:5173
+      DATABASE_URL: postgresql://sdms_user:sdms_password@postgres:5432/sdms_db?schema=public
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-sdms-docker-access-secret-change-me}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-sdms-docker-refresh-secret-change-me}
+      DOCUMENT_ENCRYPTION_KEY: ${DOCUMENT_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      STORAGE_LOCAL_PATH: /app/storage
+      SIGNING_KEYS_DIR: /app/keys
+      AI_MODE: ${AI_MODE:-local}
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./storage:/app/storage
+      - ./keys:/app/keys
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: sdms-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "5173:80"
+
+volumes:
+  sdms_pgdata:

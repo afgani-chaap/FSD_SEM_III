@@ -1,0 +1,15 @@
+node_modules/
+.env
+server/.env
+client/.env
+storage/*
+!storage/.gitkeep
+keys/*
+!keys/.gitkeep
+dist/
+build/
+coverage/
+*.log
+.DS_Store
+.pgdata/
+
